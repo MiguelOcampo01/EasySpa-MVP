@@ -1,0 +1,112 @@
+@page "/mis-citas"
+@attribute [Authorize(Roles = Roles.Cliente)]
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>Mis Citas - EasySpa</PageTitle>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h2 mb-0">Mis Citas</h1>
+            <p class="text-muted">Gestiona tus reservas y revisa tu historial.</p>
+        </div>
+        <button class="btn btn-outline-secondary d-flex align-items-center gap-2" @onclick='() => Navigation.NavigateTo("/")'>
+            <i class="bi bi-arrow-left"></i> Regresar
+        </button>
+    </div>
+
+    @if (citas == null)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="mt-2">Cargando tus citas...</p>
+        </div>
+    }
+    else if (!citas.Any())
+    {
+        <div class="card shadow-sm border-0 text-center p-5 bg-light">
+            <div class="card-body">
+                <i class="bi bi-calendar-x fs-1 text-muted mb-3"></i>
+                <h4 class="text-muted">No tienes citas agendadas</h4>
+                <p>¿Qué tal si reservas un masaje relajante hoy?</p>
+                <a href="agendar" class="btn btn-primary mt-3">Agendar Nueva Cita</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var cita in citas)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 shadow-sm border-0 appointment-card">
+                        <div class="card-header @GetStatusClass(cita.Estado) text-white border-0 d-flex justify-content-between align-items-center">
+                            <span class="fw-bold"><i class="bi bi-calendar-check me-1"></i> @cita.Estado</span>
+                            <small>@cita.FechaHora.ToString("dd/MM/yyyy")</small>
+                        </div>
+                        <div class="card-body">
+                            <h5 class="card-title fw-bold text-primary mb-3">@cita.Servicio?.Nombre</h5>
+                            <div class="mb-2">
+                                <i class="bi bi-clock text-muted me-2"></i> @cita.FechaHora.ToString("hh:mm tt")
+                            </div>
+                            <div class="mb-2">
+                                <i class="bi bi-geo-alt text-muted me-2"></i> @cita.Sede?.Nombre
+                            </div>
+                            <div class="mb-3">
+                                <i class="bi bi-person-badge text-muted me-2"></i> @cita.Profesional?.Usuario?.NombreCompleto
+                            </div>
+                            <div class="fs-5 fw-bold text-success mb-3">
+                                Total: $@cita.PrecioFinal.ToString("N0")
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-0 pb-3">
+                            @if (cita.Estado == "Agendada")
+                            {
+                                <button class="btn btn-outline-danger btn-sm w-100" @onclick="() => CancelarCita(cita.IdCita)">
+                                    <i class="bi bi-x-circle me-1"></i> Cancelar Cita
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<Cita>? citas;
+
+    protected override async Task OnInitializedAsync()
+    {
+        citas = await Http.GetFromJsonAsync<List<Cita>>("api/citas");
+    }
+
+    private async Task CancelarCita(Guid id)
+    {
+        var response = await Http.DeleteAsync($"api/citas/{id}");
+        if (response.IsSuccessStatusCode)
+        {
+            citas = await Http.GetFromJsonAsync<List<Cita>>("api/citas");
+        }
+    }
+
+    private string GetStatusClass(string estado) => estado switch
+    {
+        "Agendada" => "bg-primary",
+        "Confirmada" => "bg-info",
+        "Completada" => "bg-success",
+        "Cancelada" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<style>
+    .appointment-card {
+        transition: transform 0.2s;
+    }
+    .appointment-card:hover {
+        transform: translateY(-5px);
+    }
+</style>

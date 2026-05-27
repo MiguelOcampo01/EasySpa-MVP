@@ -1,0 +1,79 @@
+@page "/login"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject CustomAuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Iniciar Sesión</PageTitle>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title mb-0">Iniciar Sesión</h3>
+                </div>
+                <div class="card-body">
+                    <EditForm Model="@loginDto" OnValidSubmit="HandleLogin">
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Correo Electrónico</label>
+                            <InputText id="email" type="email" class="form-control" @bind-Value="loginDto.Email" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Contraseña</label>
+                            <InputText id="password" type="password" class="form-control" @bind-Value="loginDto.Password" />
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Entrar</button>
+                        </div>
+                    </EditForm>
+
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <div class="alert alert-danger mt-3">@errorMessage</div>
+                    }
+                </div>
+                <div class="card-footer text-center">
+                    <a href="register">¿No tienes cuenta? Regístrate aquí</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private LoginDto loginDto = new LoginDto();
+    private string? errorMessage;
+
+    private async Task HandleLogin()
+    {
+        var response = await Http.PostAsJsonAsync("api/usuarios/login", loginDto);
+        if (response.IsSuccessStatusCode)
+        {
+            var loginResponse = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
+            if (loginResponse != null)
+            {
+                await AuthStateProvider.UpdateAuthenticationState(loginResponse);
+                
+                // Redirección por rol
+                switch (loginResponse.Rol)
+                {
+                    case Roles.Administrador:
+                        Navigation.NavigateTo("/admin");
+                        break;
+                    case Roles.Profesional:
+                        Navigation.NavigateTo("/profesional");
+                        break;
+                    default:
+                        Navigation.NavigateTo("/agendar");
+                        break;
+                }
+            }
+        }
+        else
+        {
+            errorMessage = await response.Content.ReadAsStringAsync();
+        }
+    }
+}

@@ -1,0 +1,92 @@
+@inject CustomAuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">EasySpa</a>
+        <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+    </div>
+</div>
+
+<div class="@NavMenuCssClass">
+    <nav class="flex-column">
+        <div class="nav-item px-3" @onclick="ToggleNavMenu">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill" aria-hidden="true"></span> Home
+            </NavLink>
+        </div>
+
+        <AuthorizeView>
+            <Authorized>
+                <div class="px-3 py-2 text-white opacity-75 small">
+                    <i class="bi bi-person-circle me-1"></i> @context.User.Identity?.Name
+                </div>
+                <AuthorizeView Roles="@Roles.Cliente" Context="clienteContext">
+                    <div class="nav-item px-3" @onclick="ToggleNavMenu">
+                        <NavLink class="nav-link" href="agendar">
+                            <span class="bi bi-calendar-plus-fill" aria-hidden="true"></span> Agendar Cita
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3" @onclick="ToggleNavMenu">
+                        <NavLink class="nav-link" href="mis-citas">
+                            <span class="bi bi-list-check" aria-hidden="true"></span> Mis Citas
+                        </NavLink>
+                    </div>
+                </AuthorizeView>
+
+                <AuthorizeView Roles="@Roles.Profesional" Context="profContext">
+                    <div class="nav-item px-3" @onclick="ToggleNavMenu">
+                        <NavLink class="nav-link" href="profesional">
+                            <span class="bi bi-calendar-range-fill" aria-hidden="true"></span> Mi Agenda
+                        </NavLink>
+                    </div>
+                </AuthorizeView>
+
+                <AuthorizeView Roles="@Roles.Administrador" Context="adminContext">
+                    <div class="nav-item px-3" @onclick="ToggleNavMenu">
+                        <NavLink class="nav-link" href="admin">
+                            <span class="bi bi-speedometer2" aria-hidden="true"></span> Panel Admin
+                        </NavLink>
+                    </div>
+                </AuthorizeView>
+
+                <div class="nav-item px-3 mt-4">
+                    <button class="nav-link btn btn-link text-start w-100 border-0 text-danger" @onclick="Logout">
+                        <span class="bi bi-box-arrow-left" aria-hidden="true"></span> Cerrar Sesión
+                    </button>
+                </div>
+            </Authorized>
+            <NotAuthorized>
+                <div class="nav-item px-3" @onclick="ToggleNavMenu">
+                    <NavLink class="nav-link" href="register">
+                        <span class="bi bi-person-plus-fill" aria-hidden="true"></span> Registro
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3" @onclick="ToggleNavMenu">
+                    <NavLink class="nav-link" href="login">
+                        <span class="bi bi-box-arrow-in-right" aria-hidden="true"></span> Iniciar Sesión
+                    </NavLink>
+                </div>
+            </NotAuthorized>
+        </AuthorizeView>
+    </nav>
+</div>
+
+@code {
+    private bool collapseNavMenu = true;
+
+    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+
+    private void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
+
+    private async Task Logout()
+    {
+        await AuthStateProvider.UpdateAuthenticationState(null);
+        Navigation.NavigateTo("/");
+    }
+}

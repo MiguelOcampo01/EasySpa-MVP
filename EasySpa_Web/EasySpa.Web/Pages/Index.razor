@@ -1,0 +1,159 @@
+@page "/"
+@using EasySpa.Shared.Models
+@using EasySpa.Web.Extensions
+@inject CustomAuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+<PageTitle>EasySpa - Bienvenid@@</PageTitle>
+
+<div class="container mt-5">
+    <AuthorizeView>
+        <Authorized>
+            <div class="row justify-content-center mb-5">
+                <div class="col-md-10">
+                    <div class="card shadow border-0 bg-light p-4">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h1 class="display-5">Hola, @context.User.Identity?.Name! 👋</h1>
+                                <p class="lead">Bienvenido de nuevo a tu panel de control de EasySpa.</p>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <div class="d-flex flex-column gap-2 align-items-end">
+                                    <span class="badge bg-primary fs-6 p-2">Rol: @context.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</span>
+                                    <button class="btn btn-danger btn-sm px-3 rounded-pill" @onclick="Logout">
+                                        <i class="bi bi-box-arrow-left me-1"></i> Cerrar Sesión
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 justify-content-center">
+                <AuthorizeView Roles="@Roles.Cliente" Context="clienteContext">
+                    <div class="col-md-4">
+                        <div class="card h-100 shadow dashboard-card border-primary">
+                            <div class="card-body text-center">
+                                <i class="bi bi-calendar-plus fs-1 text-primary mb-3"></i>
+                                <h5 class="card-title">Nueva Cita</h5>
+                                <p class="card-text">Reserva un nuevo servicio en cualquiera de nuestras sedes.</p>
+                                <a href="agendar" class="btn btn-primary mt-2">Agendar Ahora</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card h-100 shadow dashboard-card border-info">
+                            <div class="card-body text-center">
+                                <i class="bi bi-clock-history fs-1 text-info mb-3"></i>
+                                <h5 class="card-title">Mis Citas</h5>
+                                <p class="card-text">Consulta tus próximas citas y tu historial de servicios.</p>
+                                <a href="mis-citas" class="btn btn-info text-white mt-2">Ver Citas</a>
+                            </div>
+                        </div>
+                    </div>
+                </AuthorizeView>
+
+                <AuthorizeView Roles="@Roles.Profesional" Context="profContext">
+                    <div class="col-md-4">
+                        <div class="card h-100 shadow dashboard-card border-success">
+                            <div class="card-body text-center">
+                                <i class="bi bi-calendar3 fs-1 text-success mb-3"></i>
+                                <h5 class="card-title">Mi Agenda</h5>
+                                <p class="card-text">Gestiona tus citas asignadas y revisa tu horario diario.</p>
+                                <a href="profesional" class="btn btn-success mt-2">Ver Agenda</a>
+                            </div>
+                        </div>
+                    </div>
+                </AuthorizeView>
+
+                <AuthorizeView Roles="@Roles.Administrador" Context="adminContext">
+                    <div class="col-md-4">
+                        <div class="card h-100 shadow dashboard-card border-dark">
+                            <div class="card-body text-center">
+                                <i class="bi bi-speedometer2 fs-1 text-dark mb-3"></i>
+                                <h5 class="card-title">Panel de Control</h5>
+                                <p class="card-text">Gestiona usuarios, servicios, sedes y genera reportes.</p>
+                                <a href="admin" class="btn btn-dark mt-2">Ir al Panel</a>
+                            </div>
+                        </div>
+                    </div>
+                </AuthorizeView>
+            </div>
+        </Authorized>
+        <NotAuthorized>
+            <div class="row justify-content-center">
+                <div class="col-md-8 text-center">
+                    <h1 class="display-4 mb-4 font-weight-bold">¡Bienvenid@@ a EasySpa!</h1>
+                    <p class="lead text-muted">
+                        Tu oasis de tranquilidad y bienestar. Gestiona tus citas de forma rápida y sencilla.
+                    </p>
+                    <hr class="my-4">
+                    <div class="d-grid gap-3 d-sm-flex justify-content-sm-center">
+                        <a href="register" class="btn btn-primary btn-lg px-5 shadow">Registrarse</a>
+                        <a href="login" class="btn btn-outline-secondary btn-lg px-5">Iniciar Sesión</a>
+                    </div>
+                </div>
+            </div>
+        </NotAuthorized>
+    </AuthorizeView>
+
+    <div class="row mt-5 pt-4">
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 shadow-sm border-0 info-card">
+                <div class="card-body text-center">
+                    <i class="bi bi-shield-check fs-1 text-primary mb-3"></i>
+                    <h5 class="card-title fw-bold">Seguridad Garantizada</h5>
+                    <p class="card-text text-muted">Tus datos y transacciones están protegidos con los mejores estándares.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 shadow-sm border-0 info-card">
+                <div class="card-body text-center">
+                    <i class="bi bi-heart-pulse fs-1 text-danger mb-3"></i>
+                    <h5 class="card-title fw-bold">Bienestar Integral</h5>
+                    <p class="card-text text-muted">Servicios diseñados para tu salud física y relajación mental.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 shadow-sm border-0 info-card">
+                <div class="card-body text-center">
+                    <i class="bi bi-clock fs-1 text-warning mb-3"></i>
+                    <h5 class="card-title fw-bold">Atención Puntual</h5>
+                    <p class="card-text text-muted">Respetamos tu tiempo con una gestión eficiente de agenda.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private async Task Logout()
+    {
+        await AuthStateProvider.UpdateAuthenticationState(null);
+        Navigation.NavigateTo("/", true); // Forzar recarga para limpiar estado
+    }
+}
+
+<style>
+    body {
+        background-color: #f0f2f5;
+    }
+    .dashboard-card {
+        border-top: 5px solid;
+        transition: all 0.3s ease;
+    }
+    .dashboard-card:hover {
+        transform: scale(1.05);
+    }
+    .info-card {
+        transition: all 0.3s ease;
+    }
+    .info-card:hover {
+        background-color: #ffffff;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+    }
+</style>
+

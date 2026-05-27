@@ -1,0 +1,142 @@
+@page "/agendar"
+@attribute [Authorize(Roles = Roles.Cliente)]
+@using Microsoft.AspNetCore.Components.Authorization
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Agendar Cita - EasySpa</PageTitle>
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center py-3">
+                    <h3 class="mb-0 h4">Agendar Nueva Cita</h3>
+                    <button class="btn btn-light btn-sm" @onclick='() => Navigation.NavigateTo("/")'>
+                        <i class="bi bi-arrow-left"></i> Regresar
+                    </button>
+                </div>
+                <div class="card-body p-4">
+                    <p class="text-muted mb-4">Completa los siguientes datos para reservar tu espacio de bienestar.</p>
+                    
+                    <EditForm Model="@cita" OnValidSubmit="HandleBooking">
+                        <DataAnnotationsValidator />
+                        
+                        <div class="mb-4">
+                            <label for="sede" class="form-label fw-bold"><i class="bi bi-geo-alt me-1"></i> Selecciona la Sede</label>
+                            <select id="sede" class="form-select form-select-lg" @bind="cita.IdSede">
+                                <option value="@Guid.Empty">Elige una ubicación...</option>
+                                @foreach (var sede in sedes)
+                                {
+                                    <option value="@sede.IdSede">@sede.Nombre - @sede.Ciudad</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="servicio" class="form-label fw-bold"><i class="bi bi-scissors me-1"></i> Servicio deseado</label>
+                            <select id="servicio" class="form-select form-select-lg" @bind="cita.IdServicio">
+                                <option value="@Guid.Empty">¿Qué servicio buscas?</option>
+                                @foreach (var servicio in servicios)
+                                {
+                                    <option value="@servicio.IdServicio">@servicio.Nombre ($@servicio.Precio.ToString("N0"))</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="profesional" class="form-label fw-bold"><i class="bi bi-person me-1"></i> Profesional</label>
+                            <select id="profesional" class="form-select form-select-lg" @bind="cita.IdProfesional">
+                                <option value="@Guid.Empty">Selecciona un profesional...</option>
+                                @foreach (var profesional in profesionales)
+                                {
+                                    <option value="@profesional.IdProfesional">@profesional.Usuario?.NombreCompleto</option>
+                                }
+                            </select>
+                            @if (cita.IdProfesional != Guid.Empty)
+                            {
+                                <small class="text-success">Has seleccionado a: @(profesionales.FirstOrDefault(p => p.IdProfesional == cita.IdProfesional)?.Usuario?.NombreCompleto)</small>
+                            }
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="fecha" class="form-label fw-bold"><i class="bi bi-calendar-event me-1"></i> Fecha y Hora</label>
+                            <InputDate id="fecha" class="form-control form-control-lg" @bind-Value="cita.FechaHora" Type="InputDateType.DateTimeLocal" />
+                            <ValidationMessage For="@(() => cita.FechaHora)" />
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg shadow">
+                                <i class="bi bi-check2-circle me-1"></i> Confirmar Agendamiento
+                            </button>
+                        </div>
+                    </EditForm>
+
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <div class="alert alert-danger mt-4 border-0 shadow-sm">
+                            <i class="bi bi-exclamation-triangle me-2"></i> @errorMessage
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private Cita cita = new Cita { FechaHora = DateTime.Now.AddDays(1) };
+    private List<Sede> sedes = new();
+    private List<Servicio> servicios = new();
+    private List<EasySpa.Shared.Models.Profesional> profesionales = new();
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            sedes = await Http.GetFromJsonAsync<List<Sede>>("api/sedes") ?? new();
+            servicios = await Http.GetFromJsonAsync<List<Servicio>>("api/servicios") ?? new();
+            profesionales = await Http.GetFromJsonAsync<List<EasySpa.Shared.Models.Profesional>>("api/profesionales") ?? new();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "Error al cargar datos. Asegúrate de que la API esté corriendo.";
+        }
+    }
+
+    private async Task HandleBooking()
+    {
+        errorMessage = null;
+
+        // Obtener el ID del cliente logueado
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var idClienteClaim = authState.User.FindFirst("IdPerfil")?.Value;
+
+        if (!Guid.TryParse(idClienteClaim, out var idCliente))
+        {
+            errorMessage = "No se pudo identificar tu perfil de cliente. Por favor, inicia sesión de nuevo.";
+            return;
+        }
+
+        // Usar el endpoint de ClienteController para asegurar que se aplican todas las reglas de negocio
+        var dto = new AgendarCitaDto
+        {
+            IdSede = cita.IdSede,
+            IdServicio = cita.IdServicio,
+            IdProfesional = cita.IdProfesional,
+            FechaHora = cita.FechaHora
+        };
+
+        var response = await Http.PostAsJsonAsync($"api/cliente/{idCliente}/citas", dto);
+        if (response.IsSuccessStatusCode)
+        {
+            Navigation.NavigateTo("/mis-citas");
+        }
+        else
+        {
+            errorMessage = await response.Content.ReadAsStringAsync();
+        }
+    }
+}

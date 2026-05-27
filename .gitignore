@@ -1,0 +1,38 @@
+## Visual Studio
+.vs/
+[Bb]in/
+[Oo]bj/
+*.user
+*.userosscache
+*.sln.docattachments
+
+## User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docattachments
+
+## Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+x64/
+x86/
+[Aa]rm/
+[Aa]rm64/
+bbin/
+obj/
+external/
+
+## Visual Studio Code
+.vscode/
+
+## Database
+*.mdf
+*.ldf
+*.ndf
+
+## OS files
+Thumbs.db
+Desktop.ini

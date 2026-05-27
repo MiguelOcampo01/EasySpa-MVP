@@ -1,0 +1,88 @@
+@page "/register"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject CustomAuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Registro de Usuario</PageTitle>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h3 class="card-title mb-0">Crear Cuenta</h3>
+                </div>
+                <div class="card-body">
+                    <EditForm Model="@registroDto" OnValidSubmit="HandleRegistration">
+                        <DataAnnotationsValidator />
+                        
+                        <div class="mb-3">
+                            <label for="nombre" class="form-label">Nombre Completo</label>
+                            <InputText id="nombre" class="form-control" @bind-Value="registroDto.NombreCompleto" />
+                            <ValidationMessage For="@(() => registroDto.NombreCompleto)" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Correo Electrónico</label>
+                            <InputText id="email" type="email" class="form-control" @bind-Value="registroDto.CorreoElectronico" />
+                            <ValidationMessage For="@(() => registroDto.CorreoElectronico)" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Contraseña</label>
+                            <InputText id="password" type="password" class="form-control" @bind-Value="registroDto.Contrasenia" />
+                            <ValidationMessage For="@(() => registroDto.Contrasenia)" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="telefono" class="form-label">Teléfono</label>
+                            <InputText id="telefono" class="form-control" @bind-Value="registroDto.Telefono" />
+                            <ValidationMessage For="@(() => registroDto.Telefono)" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="nacimiento" class="form-label">Fecha de Nacimiento</label>
+                            <InputDate id="nacimiento" class="form-control" @bind-Value="registroDto.FechaNacimiento" />
+                            <ValidationMessage For="@(() => registroDto.FechaNacimiento)" />
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success">Registrarse</button>
+                        </div>
+                    </EditForm>
+
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <div class="alert alert-danger mt-3">@errorMessage</div>
+                    }
+                </div>
+                <div class="card-footer text-center">
+                    <a href="login">¿Ya tienes cuenta? Inicia sesión aquí</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private RegistroClienteDto registroDto = new RegistroClienteDto { FechaNacimiento = DateTime.Today.AddYears(-20) };
+    private string? errorMessage;
+
+    private async Task HandleRegistration()
+    {
+        var response = await Http.PostAsJsonAsync("api/usuarios/register", registroDto);
+        if (response.IsSuccessStatusCode)
+        {
+            var loginResponse = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
+            if (loginResponse != null)
+            {
+                await AuthStateProvider.UpdateAuthenticationState(loginResponse);
+                Navigation.NavigateTo("/agendar");
+            }
+        }
+        else
+        {
+            errorMessage = await response.Content.ReadAsStringAsync();
+        }
+    }
+}
